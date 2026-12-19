@@ -11,6 +11,14 @@ import { StatusBadge, PriorityBadge, statusLabel, priorityLabel } from '../compo
 const STATUSES = ['open', 'in_progress', 'review', 'resolved', 'closed'];
 const PRIORITIES = ['critical', 'high', 'medium', 'low'];
 
+const STATUS_ICONS = {
+  open: '🔓',
+  in_progress: '⏳',
+  review: '👀',
+  resolved: '✅',
+  closed: '📭',
+};
+
 const EMPTY_FILTERS = { status: '', priority: '', q: '', sort: 'newest', page: 1 };
 
 export default function ProjectDetail() {
@@ -101,6 +109,9 @@ export default function ProjectDetail() {
 
       <div className="stats stats--compact">
         <div className="stat">
+          <span className="stat__icon" aria-hidden="true">
+            📊
+          </span>
           <span className="stat__value">{project.issueCount}</span>
           <span className="stat__label">Issues</span>
         </div>
@@ -108,6 +119,9 @@ export default function ProjectDetail() {
           (status) =>
             project.statusCounts[status] > 0 && (
               <div key={status} className="stat">
+                <span className="stat__icon" aria-hidden="true">
+                  {STATUS_ICONS[status]}
+                </span>
                 <span className="stat__value">{project.statusCounts[status]}</span>
                 <span className="stat__label">
                   {statusLabel(status)}
