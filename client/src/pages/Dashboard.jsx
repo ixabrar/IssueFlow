@@ -82,18 +82,30 @@ export default function Dashboard() {
 
       <div className="stats">
         <div className="stat">
+          <span className="stat__icon" aria-hidden="true">
+            📊
+          </span>
           <span className="stat__value">{data.total}</span>
           <span className="stat__label">Issues</span>
         </div>
         <div className="stat">
+          <span className="stat__icon" aria-hidden="true">
+            🔓
+          </span>
           <span className="stat__value">{data.statusCounts.open || 0}</span>
           <span className="stat__label">Open</span>
         </div>
         <div className="stat">
+          <span className="stat__icon" aria-hidden="true">
+            ⏳
+          </span>
           <span className="stat__value">{data.statusCounts.in_progress || 0}</span>
           <span className="stat__label">In progress</span>
         </div>
         <div className="stat">
+          <span className="stat__icon" aria-hidden="true">
+            📁
+          </span>
           <span className="stat__value">{data.projectCount}</span>
           <span className="stat__label">Projects</span>
         </div>
@@ -117,7 +129,12 @@ export default function Dashboard() {
       </div>
 
       <section className="card">
-        <h2 className="card__title">Projects</h2>
+        <div className="card__head">
+          <h2 className="card__title">Projects</h2>
+          <Link className="card__action" to="/projects">
+            View all →
+          </Link>
+        </div>
         {data.projects.length === 0 ? (
           <EmptyState
             title="No projects yet"
@@ -143,7 +160,9 @@ export default function Dashboard() {
       </section>
 
       <section className="card">
-        <h2 className="card__title">Recently updated</h2>
+        <div className="card__head">
+          <h2 className="card__title">Recently updated</h2>
+        </div>
         {data.recentIssues.length === 0 ? (
           <EmptyState title="No issues yet" hint="Issues you touch will show up here." />
         ) : (
