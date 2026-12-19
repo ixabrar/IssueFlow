@@ -5,6 +5,7 @@ import { get, post, ApiError } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Spinner from '../components/Spinner.jsx';
 import Modal from '../components/Modal.jsx';
+import Select from '../components/Select.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { StatusBadge, PriorityBadge, statusLabel, priorityLabel } from '../components/badges.jsx';
 
@@ -142,42 +143,37 @@ export default function ProjectDetail() {
             aria-label="Search issues"
           />
 
-          <select
+          <Select
             value={filters.status}
-            onChange={(e) => setFilter({ status: e.target.value })}
-            aria-label="Filter by status"
-          >
-            <option value="">Any status</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setFilter({ status: v })}
+            ariaLabel="Filter by status"
+            options={[
+              { value: '', label: 'Any status' },
+              ...STATUSES.map((s) => ({ value: s, label: statusLabel(s), dot: s })),
+            ]}
+          />
 
-          <select
+          <Select
             value={filters.priority}
-            onChange={(e) => setFilter({ priority: e.target.value })}
-            aria-label="Filter by priority"
-          >
-            <option value="">Any priority</option>
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {priorityLabel(p)}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setFilter({ priority: v })}
+            ariaLabel="Filter by priority"
+            options={[
+              { value: '', label: 'Any priority' },
+              ...PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p), dot: p })),
+            ]}
+          />
 
-          <select
+          <Select
             value={filters.sort}
-            onChange={(e) => setFilter({ sort: e.target.value })}
-            aria-label="Sort issues"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="updated">Recently updated</option>
-            <option value="priority">Highest priority</option>
-          </select>
+            onChange={(v) => setFilter({ sort: v })}
+            ariaLabel="Sort issues"
+            options={[
+              { value: 'newest', label: 'Newest first' },
+              { value: 'oldest', label: 'Oldest first' },
+              { value: 'updated', label: 'Recently updated' },
+              { value: 'priority', label: 'Highest priority' },
+            ]}
+          />
         </div>
 
         {listError && (
@@ -361,13 +357,13 @@ function CreateIssueModal({ projectId, onClose, onCreated }) {
         <div className="field-row">
           <label className="field">
             <span>Priority</span>
-            <select name="priority" value={form.priority} onChange={update}>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {priorityLabel(p)}
-                </option>
-              ))}
-            </select>
+            <Select
+              name="priority"
+              value={form.priority}
+              onChange={(v) => setForm({ ...form, priority: v })}
+              ariaLabel="Priority"
+              options={PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p), dot: p }))}
+            />
             {fieldErrors.priority && <em className="field__error">{fieldErrors.priority}</em>}
           </label>
 

@@ -5,6 +5,7 @@ import { get, post, patch, del, ApiError } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Spinner from '../components/Spinner.jsx';
 import Modal from '../components/Modal.jsx';
+import Select from '../components/Select.jsx';
 import { StatusBadge, PriorityBadge, statusLabel, priorityLabel } from '../components/badges.jsx';
 
 const STATUSES = ['open', 'in_progress', 'review', 'resolved', 'closed'];
@@ -196,11 +197,11 @@ export default function IssueDetail() {
 
           <label className="field">
             <span>Status</span>
-            <select
+            <Select
               value={issue.status}
               disabled={busy}
-              onChange={(e) => {
-                const next = e.target.value;
+              ariaLabel="Status"
+              onChange={(next) => {
                 // A terminal status needs a note explaining the outcome, so
                 // collect it before anything is sent to the API.
                 if (next === 'resolved' || next === 'closed') {
@@ -211,28 +212,19 @@ export default function IssueDetail() {
                   update({ status: next });
                 }
               }}
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(s)}
-                </option>
-              ))}
-            </select>
+              options={STATUSES.map((s) => ({ value: s, label: statusLabel(s), dot: s }))}
+            />
           </label>
 
           <label className="field">
             <span>Priority</span>
-            <select
+            <Select
               value={issue.priority}
               disabled={busy}
-              onChange={(e) => update({ priority: e.target.value })}
-            >
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {priorityLabel(p)}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Priority"
+              onChange={(next) => update({ priority: next })}
+              options={PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p), dot: p }))}
+            />
           </label>
 
           <dl className="meta">

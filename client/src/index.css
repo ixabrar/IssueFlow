@@ -896,6 +896,142 @@ h2 {
   box-shadow: 0 0 0 3px rgba(19, 19, 22, 0.1);
 }
 
+/* ---------- custom select (replaces the native popup) ---------- */
+.select {
+  position: relative;
+  display: inline-block;
+}
+.select__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.select__btn:hover:not(:disabled) {
+  border-color: #c9bfab;
+}
+.select__btn:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(19, 19, 22, 0.1);
+}
+.select__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.select__caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--muted);
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.select__btn[aria-expanded='true'] .select__caret {
+  transform: rotate(180deg);
+}
+/* A select inside a form field stretches like the inputs around it. */
+.field .select,
+.field .select__btn {
+  display: flex;
+  width: 100%;
+}
+
+.select__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  max-height: 244px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(19, 19, 22, 0.16);
+}
+.select__menu--end {
+  left: auto;
+  right: 0;
+}
+.select__opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 13px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.select__opt:hover {
+  background: var(--surface-soft);
+}
+.select__opt.is-selected {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.select__opt:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.select__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.select__dot--open {
+  background: var(--open);
+}
+.select__dot--in_progress {
+  background: var(--in-progress);
+}
+.select__dot--review {
+  background: var(--review);
+}
+.select__dot--resolved {
+  background: var(--resolved);
+}
+.select__dot--closed {
+  background: var(--closed);
+}
+.select__dot--critical {
+  background: var(--critical);
+}
+.select__dot--high {
+  background: var(--high);
+}
+.select__dot--medium {
+  background: var(--medium);
+}
+.select__dot--low {
+  background: var(--low);
+}
+
 .pager {
   display: flex;
   align-items: center;
