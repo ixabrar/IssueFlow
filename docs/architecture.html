@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>IssueFlow — Architecture</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #faf6ec; }
+  svg { display: block; }
+  text { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+</style>
+</head>
+<body>
+<svg width="1200" height="790" viewBox="0 0 1200 790" xmlns="http://www.w3.org/2000/svg" fill="#141414">
+  <!-- ===== title ===== -->
+  <text x="40" y="48" font-size="26" font-weight="700">IssueFlow — System Architecture</text>
+  <text x="40" y="74" font-size="14" fill="#555">MERN bug &amp; issue tracker · JWT auth · REST API under <tspan font-family="Consolas, monospace">/api</tspan></text>
+
+  <!-- ===== column panels ===== -->
+  <rect x="40"  y="110" width="340" height="470" rx="22" fill="#ffffff" stroke="#141414" stroke-width="2"/>
+  <rect x="430" y="110" width="360" height="470" rx="22" fill="#ffffff" stroke="#141414" stroke-width="2"/>
+  <rect x="860" y="110" width="300" height="470" rx="22" fill="#ffffff" stroke="#141414" stroke-width="2"/>
+
+  <!-- column headers (black pills) -->
+  <rect x="60"  y="92" width="300" height="38" rx="19" fill="#141414"/>
+  <text x="210" y="117" font-size="15" font-weight="600" fill="#faf6ec" text-anchor="middle">React client · Vite · :5173</text>
+  <rect x="450" y="92" width="320" height="38" rx="19" fill="#141414"/>
+  <text x="610" y="117" font-size="15" font-weight="600" fill="#faf6ec" text-anchor="middle">Express API · Node · :5000</text>
+  <rect x="880" y="92" width="260" height="38" rx="19" fill="#141414"/>
+  <text x="1010" y="117" font-size="15" font-weight="600" fill="#faf6ec" text-anchor="middle">MongoDB 7 · :27017</text>
+
+  <!-- ===== client boxes ===== -->
+  <rect x="60" y="152" width="300" height="92" rx="16" fill="#ffd9e3" stroke="#141414" stroke-width="1.5"/>
+  <text x="78" y="180" font-size="15" font-weight="700">Pages (React Router)</text>
+  <text x="78" y="204" font-size="12.5" fill="#333">Login · Register · Dashboard · Projects</text>
+  <text x="78" y="224" font-size="12.5" fill="#333">Project detail · Issue detail</text>
+
+  <rect x="60" y="258" width="300" height="76" rx="16" fill="#ffe4c9" stroke="#141414" stroke-width="1.5"/>
+  <text x="78" y="286" font-size="15" font-weight="700">Components</text>
+  <text x="78" y="310" font-size="12.5" fill="#333">Layout · Modal · Select · ProtectedRoute</text>
+
+  <rect x="60" y="348" width="300" height="76" rx="16" fill="#d4f2e0" stroke="#141414" stroke-width="1.5"/>
+  <text x="78" y="376" font-size="15" font-weight="700">api.js — fetch wrapper</text>
+  <text x="78" y="400" font-size="12.5" fill="#333">JSON envelope → ApiError with field errors</text>
+
+  <rect x="60" y="438" width="300" height="96" rx="16" fill="#e5ddf7" stroke="#141414" stroke-width="1.5"/>
+  <text x="78" y="466" font-size="15" font-weight="700">AuthContext</text>
+  <text x="78" y="490" font-size="12.5" fill="#333">JWT kept in localStorage</text>
+  <text x="78" y="510" font-size="12.5" fill="#333">GET /api/auth/me on first load</text>
+
+  <!-- ===== server boxes ===== -->
+  <rect x="450" y="152" width="320" height="76" rx="16" fill="#ffd9e3" stroke="#141414" stroke-width="1.5"/>
+  <text x="468" y="180" font-size="15" font-weight="700">Routes</text>
+  <text x="468" y="204" font-size="12.5" fill="#333">auth · users · projects · issues · dashboard</text>
+
+  <rect x="450" y="242" width="320" height="118" rx="16" fill="#ffe4c9" stroke="#141414" stroke-width="1.5"/>
+  <text x="468" y="270" font-size="15" font-weight="700">Middleware chain</text>
+  <text x="468" y="294" font-size="12.5" fill="#333">requireAuth (JWT verify)</text>
+  <text x="468" y="314" font-size="12.5" fill="#333">→ project guard → issue guard</text>
+  <text x="468" y="334" font-size="12.5" fill="#333">→ validate (express-validator) → error handler</text>
+
+  <rect x="450" y="374" width="320" height="76" rx="16" fill="#d4f2e0" stroke="#141414" stroke-width="1.5"/>
+  <text x="468" y="402" font-size="15" font-weight="700">Mongoose models</text>
+  <text x="468" y="426" font-size="12.5" fill="#333">User · Project · Issue (+ embedded comments)</text>
+
+  <rect x="450" y="464" width="320" height="76" rx="16" fill="#e5ddf7" stroke="#141414" stroke-width="1.5"/>
+  <text x="468" y="492" font-size="15" font-weight="700">utils</text>
+  <text x="468" y="516" font-size="12.5" fill="#333">signToken (JWT) · asyncHandler · constants</text>
+
+  <!-- ===== database boxes ===== -->
+  <rect x="880" y="152" width="260" height="124" rx="16" fill="#ffd9e3" stroke="#141414" stroke-width="1.5"/>
+  <text x="898" y="180" font-size="15" font-weight="700">Collections</text>
+  <text x="898" y="204" font-size="12.5" fill="#333">users · projects · issues</text>
+  <text x="898" y="224" font-size="12.5" fill="#333">issues embed comments</text>
+  <text x="898" y="244" font-size="12.5" fill="#333">projects.issueSeq counter</text>
+
+  <rect x="880" y="290" width="260" height="96" rx="16" fill="#d4f2e0" stroke="#141414" stroke-width="1.5"/>
+  <text x="898" y="318" font-size="15" font-weight="700">Indexes</text>
+  <text x="898" y="342" font-size="12.5" fill="#333">text index on name + key</text>
+  <text x="898" y="362" font-size="12.5" fill="#333">owner · project · status · assignee</text>
+
+  <rect x="880" y="400" width="260" height="96" rx="16" fill="#e5ddf7" stroke="#141414" stroke-width="1.5"/>
+  <text x="898" y="428" font-size="15" font-weight="700">Issue keys</text>
+  <text x="898" y="452" font-size="12.5" fill="#333">atomic $inc → INF-1, INF-2, …</text>
+  <text x="898" y="472" font-size="12.5" fill="#333">safe under racing requests</text>
+
+  <!-- ===== arrows client <-> server ===== -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#141414"/>
+    </marker>
+    <marker id="arrowBack" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto">
+      <path d="M10,0 L0,4 L10,8 z" fill="#141414"/>
+    </marker>
+  </defs>
+  <!-- request -->
+  <line x1="384" y1="300" x2="426" y2="300" stroke="#141414" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <!-- response -->
+  <line x1="426" y1="336" x2="384" y2="336" stroke="#141414" stroke-width="2.5" marker-end="url(#arrowBack)"/>
+
+  <!-- ===== arrows server <-> db ===== -->
+  <line x1="794" y1="300" x2="856" y2="300" stroke="#141414" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="856" y1="336" x2="794" y2="336" stroke="#141414" stroke-width="2.5" marker-end="url(#arrowBack)"/>
+
+  <!-- ===== flow legend band ===== -->
+  <rect x="40" y="604" width="1120" height="66" rx="16" fill="#141414"/>
+  <text x="64" y="632" font-size="13.5" font-weight="700" fill="#faf6ec">Request</text>
+  <text x="140" y="632" font-size="13" fill="#e8e2d4">fetch(<tspan font-family="Consolas, monospace">/api/…</tspan>) with <tspan font-family="Consolas, monospace">Authorization: Bearer &lt;JWT&gt;</tspan> + JSON body</text>
+  <text x="64" y="656" font-size="13.5" font-weight="700" fill="#faf6ec">Response</text>
+  <text x="140" y="656" font-size="13" fill="#e8e2d4">one envelope: <tspan font-family="Consolas, monospace">{ success, message?, data?, errors? }</tspan> — failures mapped to HTTP status by the error handler</text>
+
+  <!-- ===== testing band ===== -->
+  <rect x="40" y="690" width="1120" height="70" rx="16" fill="#d4f2e0" stroke="#141414" stroke-width="2"/>
+  <text x="64" y="720" font-size="15" font-weight="700">Testing &amp; debugging</text>
+  <text x="64" y="744" font-size="13" fill="#333">Jest + Supertest drive the same Express app in-process (no port) · mongodb-memory-server provides an ephemeral mongod · 65 tests: auth, projects, issues, validation, error handling</text>
+</svg>
+</body>
+</html>

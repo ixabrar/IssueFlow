@@ -76,6 +76,10 @@ Built as a 72-hour take-home assessment for the Software Developer Intern role a
 
 ## Architecture
 
+![IssueFlow system architecture](docs/screenshots/architecture.png)
+
+The diagram above is generated from [`docs/architecture.html`](docs/architecture.html) — open it in any browser to view or edit the source.
+
 ```
 issueflow/
 ├── server/                  # Express REST API (port 5000)
@@ -103,7 +107,9 @@ issueflow/
 │       ├── api.js           # fetch wrapper, ApiError, JSON + 401 handling
 │       ├── components/      # Layout, Modal, Spinner, EmptyState, badges, ProtectedRoute
 │       └── pages/           # Login, Register, Dashboard, Projects, ProjectDetail, IssueDetail
-└── docs/screenshots/        # screenshots used in this README
+└── docs/
+    ├── architecture.html     # editable source of the diagram above
+    └── screenshots/          # screenshots used in this README
 ```
 
 **Design decisions worth knowing**
