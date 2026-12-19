@@ -6,8 +6,8 @@ import { get } from '../api.js';
 
 /**
  * Authenticated shell: top bar with navigation, the current user, and a
- * health indicator that polls the API so a stopped backend is obvious
- * instead of showing up as a wall of failed requests.
+ * health indicator that polls the API so a stopped backend shows as an
+ * obvious banner instead of a stream of failed requests.
  */
 export default function Layout() {
   const { user, logout } = useAuth();

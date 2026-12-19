@@ -10,7 +10,7 @@ function getSecret() {
   return secret;
 }
 
-/** Signs a short-lived-free JWT for an application user id. */
+/** Signs a JWT for an application user id. */
 function signToken(userId) {
   return jwt.sign({ sub: String(userId) }, getSecret(), {
     expiresIn: process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN,

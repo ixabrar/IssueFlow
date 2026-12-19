@@ -22,8 +22,8 @@ export default function Register() {
     setError('');
     setFieldErrors({});
 
-    // Client-side check so the user is not told off by the server for
-    // something we already know locally.
+    // Client-side check so the server does not reject a mismatch we could
+    // have caught here.
     if (form.password !== form.confirm) {
       setFieldErrors({ confirm: 'Passwords do not match' });
       return;

@@ -40,14 +40,9 @@ const projectSchema = new mongoose.Schema(
         ref: 'User',
       },
     ],
-    /**
-     * Monotonic counter behind issue keys (`PAY-1`, `PAY-2`, …).
-     *
-     * Incremented with a single atomic `$inc` when an issue is created, which
-     * is what makes keys unique even when two requests race — a read-then-write
-     * would hand out the same number twice. `select: false` keeps the raw
-     * counter out of API responses; the derived key lives on the issue itself.
-     */
+    // Counter behind issue keys (`PAY-1`, `PAY-2`, …). Bumped with one atomic
+    // `$inc` at issue creation so racing requests can't get the same number.
+    // `select: false` keeps it out of API responses.
     issueSeq: {
       type: Number,
       default: 0,
@@ -65,10 +60,9 @@ const projectSchema = new mongoose.Schema(
 projectSchema.index({ name: 'text', key: 'text' });
 
 /**
- * Normalises an id that may be a raw ObjectId, a string or a populated
- * user document into a comparable string. Access checks run against
- * `.populate('members owner')` results, so plain `String(id)` would yield
- * "[object Object]" and lock every caller out.
+ * Normalises an id that may be a raw ObjectId, a string or a populated user
+ * document into a comparable string. Access checks run against populated
+ * `.members` / `.owner`, where `String(id)` would give "[object Object]".
  */
 function toId(value) {
   if (!value) return null;
@@ -95,8 +89,8 @@ projectSchema.methods.hasAccess = function hasAccess(userId) {
 };
 
 // Guarded because list views select only `name key`, leaving members out.
-// Returning undefined (rather than a fabricated 0) drops the key from the
-// JSON payload, so a response never claims a count it did not actually read.
+// Returning undefined (not 0) drops the key from the JSON payload rather than
+// reporting a count that was never read.
 projectSchema.virtual('memberCount').get(function memberCount() {
   return Array.isArray(this.members) ? this.members.length : undefined;
 });

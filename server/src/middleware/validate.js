@@ -4,7 +4,7 @@ const ApiError = require('../utils/ApiError');
 /**
  * Runs the express-validator chains attached to the current request and
  * converts any failures into a single 422 response with per-field details
- * the React client can map straight back onto its form inputs.
+ * the React client maps back onto its form inputs.
  *
  * @type {import('express').RequestHandler}
  */

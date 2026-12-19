@@ -18,9 +18,8 @@ function zeroFilled(rows, enumValues) {
 /**
  * GET /api/dashboard/overview
  * Aggregates for the signed-in user across every project they can see:
- * totals, counts by status and by priority, per-project summaries and the
- * most recently touched issues. Everything comes from four queries
- * rather than loading documents into memory.
+ * totals, status and priority counts, per-project summaries and the most
+ * recently touched issues. Four queries; nothing loaded into memory.
  */
 const getOverview = asyncHandler(async (req, res) => {
   const projects = await Project.find({

@@ -2,15 +2,9 @@ const mongoose = require('mongoose');
 
 const { ISSUE_STATUSES, ISSUE_PRIORITIES } = require('../utils/constants');
 
-/**
- * Numeric stand-in for `priority`.
- *
- * The enum values cannot be sorted as strings: alphabetically "medium" comes
- * after "low" and "critical" comes first, so a plain `sort({ priority: -1 })`
- * returns mediums ahead of criticals. Mirroring the severity as a number lets
- * the list query sort by what the user actually means by "highest priority".
- * The field is `select: false` so it never shows up in an API response.
- */
+// Numeric rank mirroring `priority`, so the list query can sort by severity
+// instead of alphabetically ("critical" < "low" < "medium" as strings).
+// `select: false` keeps it out of API responses.
 const PRIORITY_RANK = { low: 0, medium: 1, high: 2, critical: 3 };
 
 const commentSchema = new mongoose.Schema(
@@ -47,15 +41,9 @@ const issueSchema = new mongoose.Schema(
       minlength: [10, 'Description must be at least 10 characters'],
       maxlength: [5000, 'Description cannot exceed 5000 characters'],
     },
-    /**
-     * Human-readable identifier, e.g. `MOB-1`.
-     *
-     * Written once at creation from the project's key plus an atomic
-     * per-project counter (see `Project.issueSeq`), so it is stable for the
-     * life of the issue and safe to paste into a commit message or a chat.
-     * It is denormalised rather than computed on read so listing issues never
-     * needs a second lookup to display it.
-     */
+    // Human-readable id like `MOB-1`, written once at creation from the
+    // project key plus `Project.issueSeq`. Stored, not computed on read, so
+    // listing issues needs no extra lookup.
     key: {
       type: String,
       required: [true, 'Issue key is required'],

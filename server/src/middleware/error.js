@@ -6,13 +6,13 @@ function notFound(req, _res, next) {
 }
 
 /**
- * Central error funnel. Every thrown/rejected error in the app lands here
- * and leaves as one consistent JSON envelope:
+ * Central error funnel. Every rejected error in the app lands here and leaves
+ * as one JSON envelope:
  *
  *   { "success": false, "message": "...", "errors": [{ "field", "message" }] }
  *
- * Mongoose errors are translated into meaningful HTTP statuses instead of
- * leaking raw driver messages to the client.
+ * Mongoose errors are mapped to HTTP statuses rather than leaking raw driver
+ * messages to the client.
  */
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);

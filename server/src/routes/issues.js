@@ -184,9 +184,8 @@ const listIssues = asyncHandler(async (req, res) => {
 const createIssue = asyncHandler(async (req, res) => {
   const { title, description, priority, assignee, labels, status, resolution } = req.body;
 
-  // Claim the next number before writing the issue. A single `$inc` is atomic
-  // in MongoDB, so two requests racing here receive two different numbers —
-  // a read followed by a write could hand the same one out twice.
+  // `$inc` is atomic in MongoDB, so racing requests get different numbers;
+  // a read-then-write here could hand the same one out twice.
   const counter = await Project.findOneAndUpdate(
     { _id: req.project._id },
     { $inc: { issueSeq: 1 } },
@@ -223,9 +222,8 @@ const getIssue = asyncHandler(async (req, res) => {
 
 /**
  * PATCH /api/issues/:id
- * Any project member may edit. The Issue model itself rejects a terminal
- * status that arrives without a resolution note, and that validation error
- * is converted to a 422 by the global error handler.
+ * Any project member may edit. A terminal status without a resolution note
+ * is rejected by the Issue model and converted to a 422 by the error handler.
  */
 const updateIssue = asyncHandler(async (req, res) => {
   const { issue } = req;

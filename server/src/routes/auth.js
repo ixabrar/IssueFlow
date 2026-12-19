@@ -54,8 +54,8 @@ const register = asyncHandler(async (req, res) => {
 
 /**
  * POST /api/auth/login
- * Unknown email and wrong password deliberately return the identical
- * 401 so the API cannot be used to enumerate registered addresses.
+ * Unknown email and wrong password return the identical 401 so the API
+ * cannot be used to find which addresses are registered.
  */
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;

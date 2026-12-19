@@ -143,7 +143,7 @@ async function main() {
       issueTotal += 1;
 
       // Give a couple of issues a short discussion so the detail page
-      // does not look empty in the screenshots.
+      // is not just a title and a description.
       if (title.startsWith('Refund email') || title.startsWith('Checkout spinner')) {
         await call(`/api/issues/${issue.issue.id}/comments`, {
           method: 'POST',

@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Themed replacement for the native <select>.
- *
- * The OS-rendered option popup cannot be styled with CSS, so this component
- * renders its own pill trigger and dropdown menu in the app theme. Options may
- * carry a `dot` key (a status or priority) to show the same colored indicator
- * the badges use.
+ * Themed <select> replacement: the native option popup can't be styled with
+ * CSS, so this renders its own pill trigger and menu. Options may carry a
+ * `dot` key (status/priority) for the colored indicator the badges use.
  */
 export default function Select({
   value,

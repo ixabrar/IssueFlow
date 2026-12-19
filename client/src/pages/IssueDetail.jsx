@@ -31,10 +31,7 @@ export default function IssueDetail() {
   const [commentError, setCommentError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Set when the user picks a terminal status. The note is collected in a
-  // modal because the API refuses a resolved/closed issue without one, and
-  // silently reverting the select would lose the user's choice with no
-  // explanation of why.
+  // Set when the user picks a terminal status, which needs a resolution note.
   const [resolutionFor, setResolutionFor] = useState(null);
   const [resolutionNote, setResolutionNote] = useState('');
   const [resolutionError, setResolutionError] = useState('');
@@ -53,11 +50,7 @@ export default function IssueDetail() {
     load();
   }, [load]);
 
-  /**
-   * Applies a partial update. Moving to a terminal status without a
-   * resolution note is rejected by the API with a 422, which is surfaced
-   * here rather than silently reverted in the UI.
-   */
+  /** Applies a partial update; API errors are surfaced above the form. */
   async function update(fields) {
     setBusy(true);
     setNotice('');
@@ -202,8 +195,7 @@ export default function IssueDetail() {
               disabled={busy}
               ariaLabel="Status"
               onChange={(next) => {
-                // A terminal status needs a note explaining the outcome, so
-                // collect it before anything is sent to the API.
+                // Terminal statuses need a note, so collect it first.
                 if (next === 'resolved' || next === 'closed') {
                   setResolutionNote(issue.resolution || '');
                   setResolutionError('');

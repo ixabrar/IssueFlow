@@ -216,8 +216,8 @@ const addMember = asyncHandler(async (req, res) => {
 
 /**
  * DELETE /api/projects/:id/members/:userId - owner only.
- * The owner cannot remove themselves; transferring ownership is out of
- * scope for this build and is listed as a known limitation.
+ * The owner cannot remove themselves; ownership transfer is out of scope
+ * and is listed as a known limitation.
  */
 const removeMember = asyncHandler(async (req, res) => {
   const project = await findOwnedProject(req.params.id, req.user._id);

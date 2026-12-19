@@ -4,7 +4,7 @@ const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 const { requireAuth } = require('../middleware/auth');
 
-/** Strips regex metacharacters so free-text search cannot become ReDoS. */
+/** Escapes regex metacharacters in the user's search term. */
 function escapeRegex(value) {
   return String(value).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

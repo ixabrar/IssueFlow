@@ -9,7 +9,7 @@ const AuthContext = createContext(null);
  *
  * On first load it asks `/api/auth/me` for the profile behind any stored
  * token. That single call also tells us whether an old token has expired,
- * which keeps the header and the route guards honest after a server restart.
+ * which keeps the header and the route guards correct after a server restart.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

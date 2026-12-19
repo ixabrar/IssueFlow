@@ -6,10 +6,10 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 let mongod;
 
 /**
- * Prefer a `mongod` already installed on this machine so the suite never
- * has to download a ~80 MB binary on first run. When nothing is found on
- * PATH we simply omit the override and let mongodb-memory-server download
- * one, which keeps `npm test` working on a clean machine.
+ * Prefer a `mongod` already installed on this machine so the suite does not
+ * have to download an ~80 MB binary. With none on PATH we omit the override
+ * and let mongodb-memory-server download one, so `npm test` still works on a
+ * clean machine.
  */
 function detectSystemBinary() {
   if (process.env.MONGOMS_SYSTEM_BINARY) return process.env.MONGOMS_SYSTEM_BINARY;

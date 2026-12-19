@@ -1,11 +1,6 @@
 const mongoose = require('mongoose');
 
-/**
- * Opens the Mongoose connection.
- *
- * @param {string} [uri] - Falls back to MONGO_URI from the environment.
- * @returns {Promise<typeof mongoose.connection>}
- */
+/** Opens the Mongoose connection. Falls back to MONGO_URI from the environment. */
 async function connectDB(uri) {
   const target = uri || process.env.MONGO_URI;
   if (!target) throw new Error('No MongoDB connection string provided (set MONGO_URI)');

@@ -43,8 +43,8 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
  * `/api/projects/:projectId` and the flat `/api/issues?project=` routes
  * share a single guard.
  *
- * A project that does not exist *and* a project the caller cannot see both
- * answer 404, so the API never confirms that a private project exists.
+ * A missing project and a project the caller cannot see both answer 404, so
+ * the API never confirms that a private project exists.
  */
 const requireProjectAccess = asyncHandler(async (req, _res, next) => {
   const projectId =
@@ -66,7 +66,7 @@ const requireProjectAccess = asyncHandler(async (req, _res, next) => {
 
 /**
  * Resolves `:id` into an issue (`req.issue`) plus its owning project
- * (`req.project`), applying the same 404-not-403 rule as above.
+ * (`req.project`), applying the same 404-for-invisible rule as above.
  */
 const requireIssueAccess = asyncHandler(async (req, _res, next) => {
   const { id } = req.params;

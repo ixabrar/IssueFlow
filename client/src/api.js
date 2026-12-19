@@ -1,12 +1,9 @@
 /**
  * Thin fetch wrapper around the IssueFlow API.
  *
- * Every response is expected to look like:
- *   { success: boolean, message?: string, data?: object, errors?: [{field,message}] }
- *
- * This module normalises that into either a resolved `data` payload or a
+ * Normalises every response into either a resolved `data` payload or a
  * thrown `ApiError` carrying the server's message plus per-field errors,
- * so pages can render one error string without repeating try/catch logic.
+ * so pages render one error string without repeating try/catch logic.
  */
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -38,14 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * @param {string} path - Path beginning with `/api`, e.g. `/api/projects`.
- * @param {object} [options]
- * @param {string} [options.method] - Defaults to GET.
- * @param {object} [options.body] - JSON-serialised request body.
- * @param {object} [options.query] - Query string parameters (undefined skipped).
- * @returns {Promise<any>} the response's `data` payload.
- */
+/** Fetches `path` (starting with `/api`) and resolves to its `data` payload. */
 export async function api(path, { method = 'GET', body, query } = {}) {
   const url = new URL(BASE_URL + path, window.location.origin);
 
