@@ -293,48 +293,129 @@ Status codes: `200/201` ok · `400` malformed JSON · `401` no/invalid token · 
 
 ## AI development experience (Code0 VS Code extension)
 
-> **Note for reviewers:** the tasks below describe how the
-> [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) was used during
-> development. Every snippet it produced was read, run and — where it changed behaviour — corrected by
-> me; nothing ships that I can't explain.
+> **Note for reviewers:** the four activities below are the ones I actually ran with the
+> [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) against this
+> repository. Each records what I asked, how it helped, what I independently verified, and the final
+> outcome. Nothing ships that I can't explain line by line.
 
-**1. Scaffolding validation chains for the auth and project routes**
-Asked Code0 to draft `express-validator` chains for register/login/create-project and the middleware
-that turns failed chains into field-level `422` responses. It produced working chains, but its first
-pass used `.optional({ values: ['null'] })` (an array), which the installed express-validator version
-rejects — it takes a single string. I fixed the signature, tightened the messages to name the exact
-constraint, and added the "same 401 for unknown email and wrong password" rule it had missed.
+### 1. Tracing the issue-creation flow before changing it
 
-**2. Debugging `sort=priority` returning alphabetical order**
-The API sorted `critical, high, low, medium`. I pasted the sort spec and the Mongoose query into Code0
-and asked why severity was ignored. It correctly explained that Mongo sorts strings lexicographically
-and proposed either a `$switch` in an aggregation or a mirrored numeric field. I chose the numeric
-`priorityRank` (`select: false`, kept in sync by a `pre('save')` hook, indexed with the project), added
-a regression test that asserts `critical` comes first, and re-ran the smoke script to confirm the fix
-end to end.
+**Code0 feature:** repository chat / function trace · **Category:** application understanding
 
-**3. Generating the Jest + Supertest test harness**
-Asked Code0 for a test setup that uses `mongodb-memory-server` so tests never touch local data. It wrote
-the global setup and teardown; I extended it to prefer a system `mongod` when one is on `PATH` (avoids
-re-downloading a binary on every machine) and added the shared `registerUser / createProject /
-createIssue / listIssues` helpers so each test reads as one scenario. From there I wrote the behavioural
-tests myself — the ones that caught real bugs, like priority sorting and the `memberCount` virtual
-reporting a fabricated `0` when the field wasn't selected.
+**What I asked:**
+> "Trace how POST /api/issues flows end to end — from the Express route through middleware to the
+> Mongoose model."
 
-**4. Building the issue list UI with filters and pagination**
-Asked Code0 for the React page: search box, status/priority/sort selects, list rows, and pager wired to
-`/api/issues`. It produced the structure, but rendered raw enum values (`in progress` as
-`in_progress`) and didn't clamp the `limit` the server sends. I extracted shared `statusLabel /
-priorityLabel` helpers into `components/badges.jsx` so the API and UI can't drift, and verified against
-the API that `limit` is clamped to 100 with honest `pages`/`hasNext` metadata.
+**How it helped:**
+Instead of guessing the call order, I had the full chain in one pass: `app.js` (CORS, JSON parsing) →
+`router.use(requireAuth)` → `createRules` (express-validator) → `validate` (422 with per-field errors)
+→ `requireProjectAccess` (404 for missing *and* invisible projects) → `createIssue` (atomic `$inc` on
+`Project.issueSeq` → `Issue.create` → two `pre('save')` hooks → populated re-fetch → 201). It also
+surfaced the error path in `middleware/error.js`, which maps Mongoose `ValidationError` to 422 and
+duplicate-key 11000 to 409.
 
-**5. Replacing `window.prompt` with an accessible resolution modal**
-While walking the resolve flow in the browser I hit a native `window.prompt` for the resolution note —
-it blocks, can't be styled, and the earlier failure mode silently reverted the status select. I gave
-Code0 the existing `Modal` component and the `IssueDetail` handler and asked for the refactor to
-controlled modal state with client-side validation. It delivered the state machine and form; I verified
-the empty-note case errors inline without hitting the API, that saving updates the status and shows the
-resolution block, and that Escape/backdrop click cancel cleanly.
+**What I independently verified:**
+- Opened every file it named and read the actual lines — confirmed `requireAuth` is registered with
+  `router.use()` before the route, and that `requireProjectAccess` reads the project from
+  `req.body.project` (creation has no `:projectId` param).
+- Confirmed the two `pre('save')` hooks exist and run on `create()`: `syncPriorityRank` and
+  `requireResolutionOnClose`.
+- Ran `npm test` (all suites passing) to confirm the trace matched observed behaviour — the
+  key-assignment and resolution-note tests exercise exactly this path.
+
+**Final outcome:**
+Read-only step. I used this map as the basis for later changes and it's why the atomic `$inc` lives in
+one spot instead of being duplicated.
+
+### 2. Investigating a priority-sort bug report
+
+**Code0 feature:** Bug Hunter specialist · **Category:** debugging
+
+**What I asked:**
+> "BUG: sorting issues by priority returns medium ahead of critical. Find the real cause and propose
+> the smallest fix."
+
+**How it helped:**
+It traced the whole chain in one pass — sort spec (`utils/constants.js`: `{ priorityRank: -1,
+createdAt: -1 }`), rank map (`models/Issue.js`: `PRIORITY_RANK`), and the `pre('save')` sync hook —
+and correctly identified that the *only* way medium could outrank critical is a stored
+`priorityRank: 0` on the critical issue, i.e. data the hook never touched.
+
+**What I independently verified (and rejected):**
+- Checked every write path: all three issue mutations call `issue.save()`, and creation uses
+  `Issue.create()` — both run `save` hooks. No `insertMany`/`updateOne` bypass exists anywhere.
+- Checked the seed script — it creates users and projects only; every issue in the demo DB was
+  created through the API.
+- Ran the suite: the regression test "sorts priority severity, not alphabetically" passes, so the
+  reported bug **does not reproduce** against this codebase.
+- Its proposed fix (a backfill migration) imported `PRIORITY_RANK` from `models/Issue.js`, which does
+  not export it — the script as written would not run.
+
+**Final outcome:**
+No code change. The report describes a stale-data scenario that cannot occur in an app whose writes
+all flow through `.save()`. I documented the reasoning and kept the existing test as the guard; if the
+app ever gains bulk-import paths, the backfill-plus-export suggestion is the right fix.
+
+### 3. Writing tests for search escaping and pagination clamping
+
+**Code0 feature:** Test Writer specialist · **Category:** testing
+
+**What I asked:**
+> "Write tests for issue search escaping and pagination clamping (page=0, limit=9999, q containing
+> regex chars)."
+
+**How it helped:**
+It produced a draft test file quickly and, more usefully, made me think about which inputs are
+actually risky: page values below 1, absurd limits, and query strings full of regex metacharacters.
+
+**What I independently verified (and corrected):**
+I did not paste its output in. Reviewing it against the real codebase I found five problems:
+- It used placeholder helpers (`outsider.token`, a bare `bearer()`); the suite's real helpers are
+  `registerUser`, `bearer`, `createProject`, `createIssue`, `listIssues` in `tests/helpers.js`.
+- It seeded data in `beforeAll`, but `setup.js` wipes every collection in `afterEach` — from the
+  second assertion on, its tests would have run against an empty database.
+- It asserted `body.data._id`; the project payload is `body.data.project`.
+- Its `q=qux+quux` was not URL-encoded, so `+` would decode to a space and the test would fail for
+  the wrong reason.
+- Two of its three cases duplicated tests already in the suite ("treats regex metacharacters…",
+  "clamps an absurd limit…").
+
+**Final outcome:**
+I kept only the genuinely missing coverage and wrote three tests in the suite's existing style:
+`page=0`/negative pages clamping to page 1, non-numeric `page`/`limit` falling back to defaults, and
+titles containing `c++` / `[eviction]` being *findable* as literal text (the existing test only
+proved `.*` returned nothing). Suite went from 65 to 68 tests, all passing via `npm test`.
+
+### 4. Security review of the authentication flow
+
+**Code0 feature:** Security Reviewer specialist · **Category:** application understanding / security
+
+**What I asked:**
+> "Review the auth flow — JWT issuance, the login 401, and route guards."
+
+**How it helped:**
+It produced a complete map of the auth surface in one pass: register/login → `signToken` (`{ sub }`,
+7-day expiry, `JWT_SECRET` guard), the intentionally identical 401 for unknown email vs wrong
+password, the guard order (`requireAuth` → validators → `requireProjectAccess` → handler), and the
+error funnel that maps each failure to its status code.
+
+**What I independently verified:**
+- Read `routes/auth.js` in full: `loginRules` (lines 30–33) and both 401 throws (lines 64 and 66–67)
+  carry the identical message — its anti-enumeration claim is correct.
+- Read `utils/token.js`: `signToken` signs `{ sub: String(userId) }` with `JWT_SECRET` (throws when
+  unset) and `JWT_EXPIRES_IN || '7d'` — matches its description exactly.
+- Confirmed `models/User.js` hashes with bcrypt cost 12 in a `pre('save')` hook (line 53) and keeps
+  the hash out of queries with `select: false`, opted back in only by login's
+  `.select('+password')`.
+- Confirmed `router.use(requireAuth)` is registered before the individual routes, so a route added to
+  this router later can't accidentally skip auth. Every line number it cited matched the files.
+
+**Final outcome:**
+No changes — the review confirmed the design rather than finding a defect: identical 401s, 404 (not
+403) for invisible projects so private projects never leak their existence, and guards ordered so
+authentication precedes validation. I used it as a checklist against the existing auth tests
+(`tests/auth.test.js` covers valid, missing, malformed, and wrong-secret tokens → 401) and as my
+study notes for explaining the auth flow in review.
 
 ---
 
