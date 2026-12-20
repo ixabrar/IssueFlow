@@ -171,6 +171,57 @@ describe('GET /api/issues', () => {
     expect(res.body.data.pagination.limit).toBe(100);
   });
 
+  it('clamps page=0 and negative pages back to the first page', async () => {
+    const { token } = await registerUser();
+    const project = await createProject(token);
+
+    for (let i = 0; i < 3; i += 1) {
+      await createIssue(token, project.id, { title: `Page clamp check ${i}` });
+    }
+
+    const zero = await listIssues(token, project.id, 'page=0&limit=2');
+    expect(zero.status).toBe(200);
+    expect(zero.body.data.pagination.page).toBe(1);
+    expect(zero.body.data.issues).toHaveLength(2);
+    expect(zero.body.data.pagination.hasPrev).toBe(false);
+
+    const negative = await listIssues(token, project.id, 'page=-4');
+    expect(negative.body.data.pagination.page).toBe(1);
+    expect(negative.body.data.pagination.hasPrev).toBe(false);
+  });
+
+  it('falls back to defaults when page or limit is not a number', async () => {
+    const { token } = await registerUser();
+    const project = await createProject(token);
+    await createIssue(token, project.id);
+
+    const res = await listIssues(token, project.id, 'page=abc&limit=xyz');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.pagination).toMatchObject({ page: 1, limit: 20, total: 1 });
+    expect(res.body.data.issues).toHaveLength(1);
+  });
+
+  it('finds titles containing regex metacharacters when they are searched literally', async () => {
+    const { token } = await registerUser();
+    const project = await createProject(token);
+
+    await createIssue(token, project.id, { title: 'Fix c++ crash on restart' });
+    await createIssue(token, project.id, { title: 'Cache [eviction] runs twice' });
+
+    const plus = await listIssues(token, project.id, `q=${encodeURIComponent('c++')}`);
+    expect(plus.status).toBe(200);
+    expect(plus.body.data.issues).toHaveLength(1);
+    expect(plus.body.data.issues[0].title).toContain('c++');
+
+    const brackets = await listIssues(token, project.id, `q=${encodeURIComponent('[eviction]')}`);
+    expect(brackets.body.data.issues).toHaveLength(1);
+
+    // A metacharacter search still matches literally, never as a wildcard.
+    const phrase = await listIssues(token, project.id, `q=${encodeURIComponent('c++ crash')}`);
+    expect(phrase.body.data.issues).toHaveLength(1);
+  });
+
   it('rejects an unknown status filter with 422', async () => {
     const { token } = await registerUser();
     const project = await createProject(token);
