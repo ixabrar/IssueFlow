@@ -10,8 +10,8 @@
 const BASE = process.env.API_URL || 'http://localhost:5000';
 
 const DEMO = {
-  name: 'Ada Whitfield',
-  email: 'demo@issueflow.dev',
+  name: 'Abrar Shaikh',
+  email: 'abrar@issueflow.dev',
   password: 'Password1',
 };
 
