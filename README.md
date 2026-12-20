@@ -56,7 +56,7 @@ Built as a 72-hour take-home assessment for the Software Developer Intern role a
 - Server-side validation on every write endpoint (`express-validator`), field-level errors returned as `422`
 - Consistent JSON error envelope, malformed JSON body → `400`, unknown route → JSON `404`
 - Access control: other users' projects/issues answer `404`, not `403` (no existence leak)
-- 65 automated tests (Jest + Supertest) and a PowerShell end-to-end smoke script
+- 68 automated tests (Jest + Supertest) and a PowerShell end-to-end smoke script
 
 ---
 
@@ -81,7 +81,7 @@ Built as a 72-hour take-home assessment for the Software Developer Intern role a
 The diagram above is generated from [`docs/architecture.html`](docs/architecture.html) — open it in any browser to view or edit the source.
 
 ```
-issueflow/
+IssueFlow/
 ├── server/                  # Express REST API (port 5000)
 │   ├── src/
 │   │   ├── index.js         # entry point: env check, DB connect, listen
@@ -131,8 +131,8 @@ issueflow/
 
 ```bash
 # 1. Clone the repo
-git clone <your-repo-url>.git
-cd issueflow
+git clone https://github.com/ixabrar/IssueFlow.git
+cd IssueFlow
 
 # 2. Install dependencies for both apps
 cd server && npm install
@@ -166,11 +166,11 @@ Open **two terminals**:
 
 ```bash
 # Terminal 1 — API (with auto-reload)
-cd issueflow/server
+cd IssueFlow/server
 npm run dev          # → http://localhost:5000
 
 # Terminal 2 — client
-cd issueflow/client
+cd IssueFlow/client
 npm run dev          # → http://localhost:5173
 ```
 
@@ -212,7 +212,7 @@ cd server
 npm test
 ```
 
-**3 suites · 65 tests · all passing** (Jest + Supertest + `mongodb-memory-server`).
+**3 suites · 68 tests · all passing** (Jest + Supertest + `mongodb-memory-server`).
 
 | Suite | Covers |
 | --- | --- |
@@ -293,129 +293,136 @@ Status codes: `200/201` ok · `400` malformed JSON · `401` no/invalid token · 
 
 ## AI development experience (Code0 VS Code extension)
 
-> **Note for reviewers:** the four activities below are the ones I actually ran with the
-> [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) against this
-> repository. Each records what I asked, how it helped, what I independently verified, and the final
-> outcome. Nothing ships that I can't explain line by line.
+I used the [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for
+basically the whole project — not to write the entire app for me, but as a second pair of eyes. The
+four activities below are the real ones I ran against this repo: which Code0 tool I used, what I
+asked it, how it helped, what I checked myself, and what I actually did because of it. I can explain
+every one of these line by line if asked.
 
-### 1. Tracing the issue-creation flow before changing it
+| I needed to… | Code0 tool I used | Activity |
+| --- | --- | --- |
+| Understand how a request actually flows | Code Graph / repository chat | #1 |
+| Track down a reported bug | **Bug Hunter** | #2 |
+| Generate tests for risky inputs | **Test Writer** | #3 |
+| Do a security pass on auth | **Security Reviewer** | #4 |
 
-**Code0 feature:** repository chat / function trace · **Category:** application understanding
+### 1. Understanding how POST /api/issues works end to end
+
+**Code0 tool:** Code Graph / repository chat (indexing the repo, then asking questions about it)
+**Category:** application understanding
 
 **What I asked:**
 > "Trace how POST /api/issues flows end to end — from the Express route through middleware to the
 > Mongoose model."
 
 **How it helped:**
-Instead of guessing the call order, I had the full chain in one pass: `app.js` (CORS, JSON parsing) →
-`router.use(requireAuth)` → `createRules` (express-validator) → `validate` (422 with per-field errors)
-→ `requireProjectAccess` (404 for missing *and* invisible projects) → `createIssue` (atomic `$inc` on
-`Project.issueSeq` → `Issue.create` → two `pre('save')` hooks → populated re-fetch → 201). It also
-surfaced the error path in `middleware/error.js`, which maps Mongoose `ValidationError` to 422 and
-duplicate-key 11000 to 409.
+Instead of opening ten files and guessing the order, I got the whole chain in one answer: `app.js`
+does CORS + JSON parsing, then `router.use(requireAuth)` runs first, then the express-validator
+chain, then the 422 formatter, then `requireProjectAccess` (which returns 404 for both missing and
+invisible projects), then the handler itself — atomic `$inc` for the issue number, `Issue.create`,
+two `pre('save')` hooks, populate, 201. It also showed me the error handler at the end and how
+Mongoose errors become 422/409.
 
-**What I independently verified:**
-- Opened every file it named and read the actual lines — confirmed `requireAuth` is registered with
-  `router.use()` before the route, and that `requireProjectAccess` reads the project from
-  `req.body.project` (creation has no `:projectId` param).
-- Confirmed the two `pre('save')` hooks exist and run on `create()`: `syncPriorityRank` and
-  `requireResolutionOnClose`.
-- Ran `npm test` (all suites passing) to confirm the trace matched observed behaviour — the
-  key-assignment and resolution-note tests exercise exactly this path.
+**What I checked myself:**
+- Opened every file it mentioned and read the actual lines — the order it described matched the code.
+- Confirmed `requireProjectAccess` reads the project from `req.body.project` (creation has no
+  `:projectId` param), which was the detail I actually cared about.
+- Ran `npm test` to make sure the behaviour matched — the key-assignment tests exercise exactly this
+  path.
 
-**Final outcome:**
-Read-only step. I used this map as the basis for later changes and it's why the atomic `$inc` lives in
-one spot instead of being duplicated.
+**Outcome:**
+No code changed. I used this as my map for everything that came after, and it's why the atomic `$inc`
+only exists in one place instead of getting copy-pasted.
 
-### 2. Investigating a priority-sort bug report
+### 2. Bug Hunter — priority sort bug report
 
-**Code0 feature:** Bug Hunter specialist · **Category:** debugging
+**Code0 tool:** Bug Hunter (the specialist for tracing bugs)
+**Category:** debugging
 
 **What I asked:**
 > "BUG: sorting issues by priority returns medium ahead of critical. Find the real cause and propose
 > the smallest fix."
 
 **How it helped:**
-It traced the whole chain in one pass — sort spec (`utils/constants.js`: `{ priorityRank: -1,
-createdAt: -1 }`), rank map (`models/Issue.js`: `PRIORITY_RANK`), and the `pre('save')` sync hook —
-and correctly identified that the *only* way medium could outrank critical is a stored
-`priorityRank: 0` on the critical issue, i.e. data the hook never touched.
+It followed the whole chain — the sort spec in `utils/constants.js`, the `PRIORITY_RANK` map in the
+Issue model, and the `pre('save')` hook that syncs them — and basically said: the code is right, so
+the only way this bug happens is if a document has `priorityRank: 0` stored, i.e. data the hook
+never touched. So the root cause would be stale data, not the sort logic.
 
-**What I independently verified (and rejected):**
-- Checked every write path: all three issue mutations call `issue.save()`, and creation uses
-  `Issue.create()` — both run `save` hooks. No `insertMany`/`updateOne` bypass exists anywhere.
-- Checked the seed script — it creates users and projects only; every issue in the demo DB was
-  created through the API.
-- Ran the suite: the regression test "sorts priority severity, not alphabetically" passes, so the
-  reported bug **does not reproduce** against this codebase.
-- Its proposed fix (a backfill migration) imported `PRIORITY_RANK` from `models/Issue.js`, which does
-  not export it — the script as written would not run.
+**What I checked myself (this is where I pushed back):**
+- Every write path in this app goes through `.save()` or `.create()`, which both run the save hooks —
+  there's no `updateOne`/`insertMany` shortcut anywhere.
+- The seed script only creates users and projects; every issue in the demo DB went through the API.
+- I ran the suite — the regression test "sorts priority severity, not alphabetically" passes, so the
+  bug doesn't actually reproduce here.
+- Its proposed fix (a backfill script) imported `PRIORITY_RANK` from the model file, but that isn't
+  exported — the script would have crashed if I ran it.
 
-**Final outcome:**
-No code change. The report describes a stale-data scenario that cannot occur in an app whose writes
-all flow through `.save()`. I documented the reasoning and kept the existing test as the guard; if the
-app ever gains bulk-import paths, the backfill-plus-export suggestion is the right fix.
+**Outcome:**
+I didn't change any code. The bug it described can't happen in this app because all writes flow
+through `.save()`. I wrote down the reasoning and kept the existing test as the guard — if I ever add
+bulk imports, its backfill idea is the right fix.
 
-### 3. Writing tests for search escaping and pagination clamping
+### 3. Test Writer — search escaping and pagination tests
 
-**Code0 feature:** Test Writer specialist · **Category:** testing
+**Code0 tool:** Test Writer (the specialist for generating tests)
+**Category:** testing
 
 **What I asked:**
 > "Write tests for issue search escaping and pagination clamping (page=0, limit=9999, q containing
 > regex chars)."
 
 **How it helped:**
-It produced a draft test file quickly and, more usefully, made me think about which inputs are
-actually risky: page values below 1, absurd limits, and query strings full of regex metacharacters.
+It drafted a test file fast and made me think about which inputs are actually risky — pages below 1,
+huge limits, query strings with regex characters in them.
 
-**What I independently verified (and corrected):**
-I did not paste its output in. Reviewing it against the real codebase I found five problems:
-- It used placeholder helpers (`outsider.token`, a bare `bearer()`); the suite's real helpers are
-  `registerUser`, `bearer`, `createProject`, `createIssue`, `listIssues` in `tests/helpers.js`.
+**What I checked myself:**
+I did not paste its code in. Comparing it against the real test suite, I found five problems:
+- It used placeholder helpers (`outsider.token`, a bare `bearer()`) that don't exist — the real
+  helpers are `registerUser`, `bearer`, `createProject`, `createIssue`, `listIssues` in
+  `tests/helpers.js`.
 - It seeded data in `beforeAll`, but `setup.js` wipes every collection in `afterEach` — from the
-  second assertion on, its tests would have run against an empty database.
-- It asserted `body.data._id`; the project payload is `body.data.project`.
-- Its `q=qux+quux` was not URL-encoded, so `+` would decode to a space and the test would fail for
+  second test on, everything would have run against an empty database.
+- It asserted `body.data._id`, but the project payload is `body.data.project`.
+- Its `q=qux+quux` wasn't URL-encoded, so `+` would decode to a space and the test would fail for
   the wrong reason.
-- Two of its three cases duplicated tests already in the suite ("treats regex metacharacters…",
-  "clamps an absurd limit…").
+- Two of its three tests already existed in the suite.
 
-**Final outcome:**
-I kept only the genuinely missing coverage and wrote three tests in the suite's existing style:
-`page=0`/negative pages clamping to page 1, non-numeric `page`/`limit` falling back to defaults, and
-titles containing `c++` / `[eviction]` being *findable* as literal text (the existing test only
-proved `.*` returned nothing). Suite went from 65 to 68 tests, all passing via `npm test`.
+**Outcome:**
+I kept only the missing coverage and wrote three tests in the suite's existing style: `page=0` and
+negative pages clamping to page 1, non-numeric `page`/`limit` falling back to defaults, and titles
+with `c++` / `[eviction]` being findable as literal text (the old test only proved `.*` returned
+nothing). Suite went from 65 to 68 tests, all passing.
 
-### 4. Security review of the authentication flow
+### 4. Security Reviewer — the auth flow
 
-**Code0 feature:** Security Reviewer specialist · **Category:** application understanding / security
+**Code0 tool:** Security Reviewer (the specialist for security passes)
+**Category:** application understanding / security
 
 **What I asked:**
 > "Review the auth flow — JWT issuance, the login 401, and route guards."
 
 **How it helped:**
-It produced a complete map of the auth surface in one pass: register/login → `signToken` (`{ sub }`,
-7-day expiry, `JWT_SECRET` guard), the intentionally identical 401 for unknown email vs wrong
-password, the guard order (`requireAuth` → validators → `requireProjectAccess` → handler), and the
-error funnel that maps each failure to its status code.
+It gave me a full map of the auth surface: register/login → `signToken` (`{ sub }`, 7-day expiry,
+throws if `JWT_SECRET` is missing), the identical 401 for unknown email vs wrong password (so the
+API can't be used to find registered addresses), the guard order, and how each failure maps to a
+status code.
 
-**What I independently verified:**
-- Read `routes/auth.js` in full: `loginRules` (lines 30–33) and both 401 throws (lines 64 and 66–67)
-  carry the identical message — its anti-enumeration claim is correct.
-- Read `utils/token.js`: `signToken` signs `{ sub: String(userId) }` with `JWT_SECRET` (throws when
-  unset) and `JWT_EXPIRES_IN || '7d'` — matches its description exactly.
-- Confirmed `models/User.js` hashes with bcrypt cost 12 in a `pre('save')` hook (line 53) and keeps
-  the hash out of queries with `select: false`, opted back in only by login's
-  `.select('+password')`.
-- Confirmed `router.use(requireAuth)` is registered before the individual routes, so a route added to
-  this router later can't accidentally skip auth. Every line number it cited matched the files.
+**What I checked myself:**
+- Read `routes/auth.js` in full — `loginRules` at lines 30–33, both 401 throws at lines 64 and 66–67
+  with the same message. Its anti-enumeration claim is correct.
+- Read `utils/token.js` — `signToken` really does sign `{ sub: String(userId) }` with `JWT_SECRET`
+  and `JWT_EXPIRES_IN || '7d'`.
+- Confirmed `models/User.js` hashes with bcrypt cost 12 in a `pre('save')` hook and keeps the hash
+  out of queries with `select: false` — login opts back in with `.select('+password')`.
+- Confirmed `router.use(requireAuth)` is registered before the individual routes, so a route I add
+  later can't accidentally skip auth. Every line number it gave me matched.
 
-**Final outcome:**
-No changes — the review confirmed the design rather than finding a defect: identical 401s, 404 (not
-403) for invisible projects so private projects never leak their existence, and guards ordered so
-authentication precedes validation. I used it as a checklist against the existing auth tests
-(`tests/auth.test.js` covers valid, missing, malformed, and wrong-secret tokens → 401) and as my
-study notes for explaining the auth flow in review.
+**Outcome:**
+Nothing to fix — the review confirmed the design instead of finding a hole: identical 401s, 404 (not
+403) for invisible projects so private projects never leak, auth before validation. I used it as a
+checklist against `tests/auth.test.js` (valid, missing, malformed, wrong-secret tokens → 401) and
+honestly as study notes for explaining the auth flow if I'm asked.
 
 ---
 
@@ -437,7 +444,7 @@ Honest list of what is **not** in this build:
    only deleted.
 8. **Membership is manual.** Owners add existing users by email; there are no invitations, roles beyond
    `member`/`admin`, or per-project permissions.
-9. **No client-side test suite.** Coverage is API-level (65 tests) plus the manual smoke script; React
+9. **No client-side test suite.** Coverage is API-level (68 tests) plus the manual smoke script; React
    components are verified by hand, not automated.
 10. **Single-database, single-instance.** No clustering, caching layer, or horizontal scaling concerns
     addressed.
